@@ -20,3 +20,11 @@ def test_eval_batch_writes_nested_output_path(tmp_path) -> None:
     assert report["n_samples"] >= 1
     assert "by_language" in report
     assert "rows" in report
+
+
+def test_samples_list_cli():
+    """Ensure the new samples list command runs without error."""
+    result = CliRunner().invoke(app, ["samples", "list"])
+    assert result.exit_code == 0, result.output
+    # Basic sanity check: output should contain a table header or title.
+    assert "Samples" in result.output

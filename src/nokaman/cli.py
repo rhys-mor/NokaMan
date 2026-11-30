@@ -31,9 +31,11 @@ lang_app = typer.Typer(help="Supported languages")
 rubrics_app = typer.Typer(help="Skill rubrics")
 eval_app = typer.Typer(help="Evaluate learner ability")
 train_app = typer.Typer(help="Training / calibration")
+samples_app = typer.Typer(help="Samples commands")
 app.add_typer(lang_app, name="languages")
 app.add_typer(rubrics_app, name="rubrics")
 app.add_typer(eval_app, name="eval")
+app.add_typer(samples_app, name="samples")
 session_app = typer.Typer(help="Adaptive quiz session (state machine)")
 app.add_typer(session_app, name="session")
 app.add_typer(train_app, name="train")
@@ -389,6 +391,42 @@ def session_end(
     mgr = SessionManager(language=lang, session_id=session_id)
     result = mgr.end()
     _print_json(data=result)
+
+
+@samples_app.command("list")
+def samples_list(
+    language: Optional[str] = typer.Option(None, "--language", "-l"),
+    skill: Optional[str] = typer.Option(None, "--skill", "-s"),
+) -> None:
+    """List catalogued samples with optional language and skill filters."""
+    files = list_sample_files()
+    if not files:
+        console.print("[yellow]No samples[/yellow]")
+        raise typer.Exit()
+    table = Table(title="Samples")
+    table.add_column("File")
+    table.add_column("Lang")
+    table.add_column("Skill")
+    table.add_column("CEFR")
+    table.add_column("Score")
+    for path in files:
+        stem = path.stem
+        parts = stem.split("_")
+        lang = parts[0] if parts else "?"
+        skill_part = parts[1] if len(parts) > 1 else "?"
+        if language and lang != language:
+            continue
+        if skill and skill_part != skill:
+            continue
+        result = evaluate_sample_file(path)
+        table.add_row(
+            path.name,
+            str(result.get("language")),
+            str(result.get("skill")),
+            str(result.get("cefr")),
+            str(result.get("score")),
+        )
+    console.print(table)
 
 
 @app.command("gui")
